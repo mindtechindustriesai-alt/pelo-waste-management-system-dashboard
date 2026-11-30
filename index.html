@@ -113,14 +113,12 @@
     </div>
   </header>
 
-  <!-- STATS ROW 1 (backend) -->
   <section class="stats-grid">
     <div class="stat-card"><div class="stat-value cyan" id="statTotalContainers">0</div><div class="stat-label">Total Containers</div></div>
     <div class="stat-card"><div class="stat-value amber" id="statActive">0</div><div class="stat-label">Active</div></div>
     <div class="stat-card"><div class="stat-value green" id="statCollected">0</div><div class="stat-label">Collected</div></div>
     <div class="stat-card"><div class="stat-value purple" id="statVolume">0 L</div><div class="stat-label">Total Volume</div></div>
   </section>
-  <!-- STATS ROW 2 (payouts — D5 stats) -->
   <section class="stats-grid">
     <div class="stat-card"><div class="stat-value green" id="statPayoutCollector">R0</div><div class="stat-label">Paid to Collectors</div></div>
     <div class="stat-card"><div class="stat-value cyan" id="statPayoutGenerator">R0</div><div class="stat-label">Paid to Generators</div></div>
@@ -168,7 +166,6 @@
   </footer>
 </div>
 
-<!-- QR MINT MODAL (4-button + delivery tracking) -->
 <div class="modal-overlay" id="qrModal">
   <div class="modal-card">
     <h2><i class="fas fa-qrcode"></i> Container Minted — Deliver QR to Generator</h2>
@@ -177,9 +174,7 @@
       <div class="qr-image-wrap"><img id="modalQrImage" alt="QR Code"></div>
       <div class="qr-meta" id="modalQrMeta">—</div>
     </div>
-    <div class="delivery-banner" id="deliveryBanner">
-      ⚠️ <strong>Deliver this QR to the generator.</strong> Without it, the container cannot be collected.
-    </div>
+    <div class="delivery-banner" id="deliveryBanner">⚠️ <strong>Deliver this QR to the generator.</strong> Without it, the container cannot be collected.</div>
     <div class="modal-actions">
       <button class="btn-qr btn-print" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
       <button class="btn-qr btn-download" onclick="downloadQR()"><i class="fas fa-download"></i> Download</button>
@@ -262,22 +257,42 @@
     loadStats();
   }
 
+  // PATCHED: 45s timeout + retry-once on failure (fixes Render cold-start)
   async function loadStats() {
     if (!hasAdminKey()) return;
+
+    const tryFetch = async () => {
+      const res = await fetch(`${BACKEND}/api/v1/stats`, {
+        headers: { 'x-api-key': getAdminKey() },
+        signal: AbortSignal.timeout(45000)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    };
+
+    let s;
     try {
-      const res = await fetch(`${BACKEND}/api/v1/stats`, { headers: { 'x-api-key': getAdminKey() } });
-      if (!res.ok) return;
-      const s = await res.json();
-      document.getElementById('statTotalContainers').textContent = s.containers_total;
-      document.getElementById('statActive').textContent = s.containers_active;
-      document.getElementById('statCollected').textContent = s.containers_collected;
-      document.getElementById('statVolume').textContent = s.total_volume_litres.toFixed(0) + ' L';
-      document.getElementById('statPayoutCollector').textContent = 'R' + s.total_payout_collector_rand.toFixed(0);
-      document.getElementById('statPayoutGenerator').textContent = 'R' + s.total_payout_generator_rand.toFixed(0);
-      document.getElementById('statTxns').textContent = s.transactions_total;
-      const depositsHeld = s.containers_active * 100;
-      document.getElementById('statDepositsHeld').textContent = 'R' + depositsHeld.toFixed(0);
-    } catch (e) { console.warn('Stats error:', e); }
+      s = await tryFetch();
+    } catch (e1) {
+      console.warn('Stats attempt 1 failed, retrying in 5s...', e1.message);
+      await new Promise(r => setTimeout(r, 5000));
+      try {
+        s = await tryFetch();
+      } catch (e2) {
+        console.warn('Stats failed after retry — keeping previous values:', e2.message);
+        return;
+      }
+    }
+
+    document.getElementById('statTotalContainers').textContent = s.containers_total;
+    document.getElementById('statActive').textContent = s.containers_active;
+    document.getElementById('statCollected').textContent = s.containers_collected;
+    document.getElementById('statVolume').textContent = s.total_volume_litres.toFixed(0) + ' L';
+    document.getElementById('statPayoutCollector').textContent = 'R' + s.total_payout_collector_rand.toFixed(0);
+    document.getElementById('statPayoutGenerator').textContent = 'R' + s.total_payout_generator_rand.toFixed(0);
+    document.getElementById('statTxns').textContent = s.transactions_total;
+    const depositsHeld = s.containers_active * 100;
+    document.getElementById('statDepositsHeld').textContent = 'R' + depositsHeld.toFixed(0);
   }
 
   async function loadContainers() {
@@ -365,7 +380,6 @@
     } catch (err) { showToast('QR regen error: ' + err.message, 'error'); }
   }
 
-  // D6: Branded PNG download
   function downloadQR() {
     if (!lastMinted) { showToast('No QR to download', 'error'); return; }
     const canvas = document.createElement('canvas');
@@ -400,14 +414,12 @@
     img.src = `data:image/png;base64,${lastMinted.qr_code_image}`;
   }
 
-  // D5: Share with auto-copy fallback
   async function shareQR() {
     if (!lastMinted) { showToast('No QR to share', 'error'); return; }
     const shareText = `Pelo Container ${lastMinted.container_id} is ready.\nSize: ${lastMinted.size_litres}L\nGenerator: ${lastMinted.generator_id}\nDeposit: R${lastMinted.deposit_required}\n\nDriver Portal will scan this QR on pickup.`;
 
     if (navigator.share) {
       try {
-        // Convert base64 to file for share
         const response = await fetch(`data:image/png;base64,${lastMinted.qr_code_image}`);
         const blob = await response.blob();
         const file = new File([blob], `${lastMinted.container_id}.png`, { type: 'image/png' });
@@ -416,7 +428,6 @@
         return;
       } catch (e) { if (e.name === 'AbortError') return; }
     }
-    // Fallback A: auto-copy text
     try {
       await navigator.clipboard.writeText(shareText);
       showToast('📋 Copied to clipboard — paste in WhatsApp/email', 'success');
@@ -474,14 +485,30 @@
     }, err => console.warn('Manifest listener error:', err));
   }
 
+  // PATCHED: Defensive field fallbacks + truncate long IDs
   function renderManifestTable(manifests) {
     const tbody = document.getElementById('manifestBody');
-    if (manifests.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted); text-align:center; padding:20px;">No manifests found.</td></tr>'; return; }
+    if (manifests.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--text-muted); text-align:center; padding:20px;">No manifests found.</td></tr>';
+      return;
+    }
     tbody.innerHTML = manifests.slice(0, 20).map(m => {
+      const manifestId = m.manifestId || m.manifest_id || (m.id ? m.id.substring(0, 16) + '...' : '—');
+      const supplier = m.supplierName || m.companyName || m.businessName || m.collectorName || 'Unknown';
+      const material = m.materialType || m.wasteType || m.material || 'N/A';
+      const volume = m.declaredQty || m.indTonnage || m.verifiedWeight || 0;
+      const status = m.status || 'STAGED';
       let statusClass = 'status-active', statusText = 'PENDING';
-      if (m.status === 'COLLECTED' || m.status === 'certified') { statusClass = 'status-collected'; statusText = 'COLLECTED'; }
+      if (status === 'COLLECTED' || status === 'certified') { statusClass = 'status-collected'; statusText = 'COLLECTED'; }
       if (m.certificate_hash) { statusClass = 'status-certified'; statusText = 'CERTIFIED'; }
-      return `<tr><td style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--accent-cyan);">${m.manifestId || m.id}</td><td>${m.supplierName || m.companyName || 'Unknown'}</td><td>${m.materialType || 'N/A'}</td><td>${m.declaredQty || 0}</td><td><span class="status-tag ${statusClass}">${statusText}</span></td><td style="font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-muted);">${m.certificate_hash ? m.certificate_hash.substring(0, 16) + '...' : '—'}</td></tr>`;
+      return `<tr>
+        <td style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--accent-cyan);">${manifestId}</td>
+        <td>${supplier}</td>
+        <td>${material}</td>
+        <td>${volume}</td>
+        <td><span class="status-tag ${statusClass}">${statusText}</span></td>
+        <td style="font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-muted);">${m.certificate_hash ? m.certificate_hash.substring(0, 16) + '...' : '—'}</td>
+      </tr>`;
     }).join('');
   }
 
