@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PELO Waste Management Dashboard</title>
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Pelo Waste Management Dashboard</title>
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
 
@@ -11,42 +12,49 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
   <style>
     :root {
-      --bg-dark: #05080F; --card-bg: rgba(15, 23, 42, 0.75); --card-border: rgba(0, 180, 216, 0.15);
-      --accent-cyan: #00B4D8; --accent-blue: #0096C7; --accent-green: #00FF88;
-      --accent-amber: #FFD166; --accent-rose: #EF476F; --accent-purple: #8A2BE2;
-      --text-primary: #E8EDF5; --text-secondary: #8A99B0; --text-muted: #4A5A6A;
-      --radius-lg: 20px; --radius-md: 14px; --radius-sm: 8px;
+      --bg-dark: #090d16; --card-bg: rgba(15, 23, 42, 0.75); --card-border: rgba(255, 255, 255, 0.08);
+      --input-bg: rgba(30, 41, 59, 0.6); --input-border: rgba(255, 255, 255, 0.12);
+      --accent-cyan: #38bdf8; --accent-blue: #0284c7; --accent-green: #10b981;
+      --accent-amber: #f59e0b; --accent-rose: #f43f5e; --accent-purple: #8B5CF6;
+      --text-primary: #f8fafc; --text-secondary: #94a3b8; --text-muted: #64748b;
+      --radius-lg: 20px; --radius-md: 14px; --radius-sm: 8px; --shadow-glow: 0 20px 50px rgba(139, 92, 246, 0.15);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Exo 2', sans-serif; background: var(--bg-dark); color: var(--text-primary); min-height: 100vh; padding: 20px 15px; background-image: radial-gradient(circle at 50% 0%, rgba(0,180,216,0.08) 0%, transparent 70%); }
+    body { 
+      font-family: 'Exo 2', sans-serif; 
+      background-color: var(--bg-dark); 
+      background-image: radial-gradient(at 0% 0%, rgba(139, 92, 246, 0.12) 0px, transparent 50%), radial-gradient(at 100% 100%, rgba(2, 132, 199, 0.1) 0px, transparent 50%); 
+      background-attachment: fixed; 
+      color: var(--text-primary); 
+      min-height: 100vh; 
+      padding: 20px 15px; 
+    }
     .container { max-width: 1200px; margin: 0 auto; }
 
     /* HEADER */
     .header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--card-border); border-radius: var(--radius-md); margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
     .header-left { display: flex; align-items: center; gap: 15px; }
-    .header-logo { height: 48px; width: auto; filter: drop-shadow(0 0 15px rgba(0,180,216,0.3)); }
-    .header-text h1 { font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #fff, var(--accent-cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .header-logo { height: 70px; width: auto; filter: brightness(0.8) drop-shadow(0 0 15px rgba(139, 92, 246, 0.25)); }
+    .header-text h1 { font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #ffffff, var(--accent-cyan), var(--accent-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .header-text p { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; }
     .header-badges { display: flex; gap: 10px; flex-wrap: wrap; }
     .badge { padding: 6px 14px; border-radius: 30px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 6px; }
-    .badge-quantum { background: rgba(138,43,226,0.15); color: var(--accent-purple); border: 1px solid rgba(138,43,226,0.3); font-family: 'JetBrains Mono', monospace; }
-    .handshake-badge { padding: 6px 14px; border-radius: 30px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; border: 1px solid var(--accent-amber); color: var(--accent-amber); background: rgba(255,209,102,0.08); transition: all 0.3s; }
-    .handshake-badge.confirmed { border-color: var(--accent-green); color: var(--accent-green); background: rgba(0,255,136,0.08); }
-    .handshake-badge.unreachable { border-color: var(--accent-rose); color: var(--accent-rose); background: rgba(239,71,111,0.08); }
+    .badge-live { background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.3); font-family: 'Exo 2', sans-serif; }
 
     /* STATS */
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .stat-card { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 18px; text-align: center; transition: all 0.3s; }
-    .stat-card:hover { border-color: var(--accent-cyan); transform: translateY(-2px); }
+    .stat-card:hover { border-color: var(--accent-purple); transform: translateY(-2px); }
     .stat-value { font-size: 28px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
     .stat-value.cyan { color: var(--accent-cyan); }
     .stat-value.green { color: var(--accent-green); }
@@ -62,7 +70,7 @@
     .map-card { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 20px; }
     .map-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
     .map-card h3 i { color: var(--accent-cyan); }
-    #map { height: 350px; width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--card-border); }
+    #map { height: 350px; width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--card-border); z-index: 1; }
 
     /* MANIFEST TABLE */
     .manifest-card { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 20px; margin-top: 20px; }
@@ -72,11 +80,11 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th { text-align: left; padding: 10px 12px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--card-border); }
     td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
-    tr:hover td { background: rgba(0,180,216,0.04); }
+    tr:hover td { background: rgba(139, 92, 246, 0.04); }
     .status-tag { padding: 4px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; font-family: 'JetBrains Mono', monospace; display: inline-block; }
-    .status-pending { background: rgba(255,209,102,0.15); color: var(--accent-amber); }
-    .status-collected { background: rgba(0,255,136,0.15); color: var(--accent-green); }
-    .status-certified { background: rgba(138,43,226,0.15); color: var(--accent-purple); }
+    .status-pending { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); }
+    .status-collected { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+    .status-certified { background: rgba(139, 92, 246, 0.15); color: var(--accent-purple); }
 
     /* DRIVER LIST */
     .driver-list { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 20px; }
@@ -100,10 +108,19 @@
     /* FOOTER */
     .footer { text-align: center; margin-top: 30px; padding: 20px; border-top: 1px solid var(--card-border); }
     .footer-logos { display: flex; justify-content: center; align-items: center; gap: 30px; margin-bottom: 12px; flex-wrap: wrap; }
-    .footer-logo { height: 36px; width: auto; opacity: 0.7; transition: all 0.3s; }
-    .footer-logo:hover { opacity: 1; transform: scale(1.05); }
-    .footer-quantum { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent-purple); letter-spacing: 0.5px; }
+    .footer-logo { height: 36px; width: auto; opacity: 0.6; transition: all 0.3s; filter: drop-shadow(0 0 10px rgba(2, 132, 199, 0.05)); }
+    .footer-logo:hover { opacity: 1; filter: drop-shadow(0 0 20px rgba(139, 92, 246, 0.15)); transform: scale(1.02); }
+    .privacy-link { color: var(--accent-cyan); text-decoration: none; cursor: pointer; border-bottom: 1px dotted var(--accent-cyan); }
+    .privacy-link:hover { color: var(--accent-blue); }
     .footer-copyright { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+    
+    /* POPIA MODAL */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(3, 7, 18, 0.85); backdrop-filter: blur(6px); z-index: 100000; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.visible { display: flex; }
+    .modal-card { background: #0f172a; border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 28px; max-width: 540px; width: 100%; max-height: 80vh; overflow-y: auto; box-shadow: var(--shadow-glow); }
+    .modal-card h2 { font-size: 18px; margin-bottom: 14px; color: var(--accent-cyan); }
+    .modal-card p { font-size: 13px; line-height: 1.7; color: var(--text-secondary); margin-bottom: 12px; }
+    .modal-card .btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); border: none; border-radius: 8px; color: #fff; font-weight: 700; cursor: pointer; font-family: 'Exo 2', sans-serif; margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -113,15 +130,14 @@
   <!-- HEADER -->
   <header class="header">
     <div class="header-left">
-      <img src="https://i.postimg.cc/zXW78GNH/Mind-Tech-Transparent-Logo.png" alt="MindTech" class="header-logo" onerror="this.style.display='none'">
+      <img src="https://i.postimg.cc/KvmJMsTk/pelo-transparent-logo.png" alt="Pelo Waste Management" class="header-logo" onerror="this.style.display='none'">
       <div class="header-text">
-        <h1>PELO Waste Management Dashboard</h1>
+        <h1>Pelo Waste Management Dashboard</h1>
         <p>Real-Time Command Center · MindTech Industries</p>
       </div>
     </div>
     <div class="header-badges">
-      <div class="badge badge-quantum"><i class="fas fa-atom"></i> CHSH S=2.76</div>
-      <span id="handshakeBadge" class="handshake-badge"><i class="fas fa-satellite-dish"></i> Handshake: Pending...</span>
+      <div class="badge badge-live" id="statusBadge">🟢 LIVE</div>
     </div>
   </header>
 
@@ -165,47 +181,33 @@
   <!-- FOOTER -->
   <footer class="footer">
     <div class="footer-logos">
-      <img src="https://i.postimg.cc/zXW78GNH/Mind-Tech-Transparent-Logo.png" alt="MindTech" class="footer-logo" onerror="this.style.display='none'">
+      <img src="https://i.postimg.cc/zXW78GNH/Mind-Tech-Transparent-Logo.png" alt="MindTech Industries" class="footer-logo" onerror="this.style.display='none'">
       <img src="https://i.postimg.cc/T3ytnBqN/KD-LOGO-IMAGE-removebg-preview.png" alt="KD Concepts" class="footer-logo" onerror="this.style.display='none'">
-      <img src="https://raw.githubusercontent.com/mindtechindustriesai-alt/my-images/main/pelo_community_final_image-removebg-preview.png" alt="PELO" class="footer-logo" onerror="this.style.display='none'">
+      <img src="https://raw.githubusercontent.com/mindtechindustriesai-alt/my-images/main/pelo_community_final_image-removebg-preview.png" alt="PELO Recovery" class="footer-logo" onerror="this.style.display='none'">
     </div>
-    <div class="footer-quantum">⚛️ Canonical: S=2.76 (Kingston) · On-Demand: S=2.02 (Fez) · SA 2026/05142</div>
-    <div class="footer-copyright">© 2026 PELO Waste Management · Powered by MindTech Industries</div>
+    <div class="footer-copyright">© 2026 Pelo Waste Management Dashboard · Powered by MindTech Industries</div>
+    <div style="margin-top:6px; font-size:11px; color:var(--text-muted);">
+      <a class="privacy-link" onclick="openPrivacy()">Privacy Notice · POPIA Compliance</a>
+    </div>
+    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">
+      All data flows to: mindtech.industriesai@gmail.com
+    </div>
   </footer>
 
 </div>
 
-<!-- HANDSHAKE -->
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const badge = document.getElementById('handshakeBadge');
-    if (!badge) return;
-    badge.innerHTML = '<i class="fas fa-satellite-dish"></i> Handshake: Pending...';
-
-    (async function runHandshake() {
-      try {
-        await fetch('https://pelo-complete-bm8s.onrender.com/health', { method: 'GET', signal: AbortSignal.timeout(15000) }).catch(() => {});
-        const res = await fetch('https://pelo-complete-bm8s.onrender.com/api/v1/verify/chsh', {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(30000)
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const sValue = data.canonical_anchor ? data.canonical_anchor.chsh_s : 2.76;
-          badge.className = 'handshake-badge confirmed';
-          badge.innerHTML = `<i class="fas fa-check-circle"></i> Handshake: CONFIRMED (S=${sValue})`;
-        } else {
-          badge.className = 'handshake-badge unreachable';
-          badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Handshake: UNREACHABLE';
-        }
-      } catch (error) {
-        badge.className = 'handshake-badge unreachable';
-        badge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Handshake: UNREACHABLE';
-      }
-    })();
-  });
-</script>
+<!-- POPIA MODAL -->
+<div class="modal-overlay" id="privacyModal">
+  <div class="modal-card">
+    <h2><i class="fa-solid fa-shield-halved"></i> POPIA Privacy Notice</h2>
+    <p><strong>MindTech Industries (Pty) Ltd</strong> processes personal and operational data in accordance with the Protection of Personal Information Act (POPIA).</p>
+    <p><strong>Data collected:</strong> Supplier contact details, corporate registration numbers, waste category and volume data, driver telemetry, and manifest records.</p>
+    <p><strong>Purpose:</strong> Waste collection coordination, regulatory compliance, chain-of-custody verification, and environmental impact reporting.</p>
+    <p><strong>Storage:</strong> Data is stored in Google Cloud Firestore (project: <code>mindflow-ai-education</code>) with offline persistence enabled. Access is restricted to authorised Pelo operators.</p>
+    <p><strong>Your rights:</strong> You may request access, correction, or deletion of your personal information by contacting <strong>mindtech.industriesai@gmail.com</strong>.</p>
+    <button class="btn" onclick="closePrivacy()"><i class="fa-solid fa-check"></i> Acknowledge</button>
+  </div>
+</div>
 
 <!-- MAIN APP -->
 <script>
@@ -220,6 +222,8 @@
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore();
   const auth = firebase.auth();
+  
+  db.settings({ cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED });
   db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
   let map = null;
@@ -227,8 +231,8 @@
 
   function initMap() {
     map = L.map('map').setView([-26.2041, 28.0473], 10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors', maxZoom: 19
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19
     }).addTo(map);
   }
 
@@ -316,13 +320,15 @@
     }, err => console.warn('Driver listener error:', err));
   }
 
+  function openPrivacy() { document.getElementById('privacyModal').classList.add('visible'); }
+  function closePrivacy() { document.getElementById('privacyModal').classList.remove('visible'); }
+
   document.addEventListener('DOMContentLoaded', function() {
     auth.signInAnonymously().catch(err => console.warn('Auth warning:', err));
     initMap();
     listenToManifests();
     listenToDrivers();
-    console.log('📊 PELO Waste Management Dashboard — Live');
-    console.log('⚛️ Canonical: S=2.76 (Kingston) · On-Demand: S=2.02 (Fez)');
+    console.log('📊 Pelo Waste Management Dashboard — Live');
   });
 </script>
 
